@@ -1,18 +1,47 @@
 require("dotenv").config();
+
 const express = require("express");
 const cors = require("cors");
 const mongoose = require("mongoose");
 
 const app = express();
+
 app.use(cors());
 app.use(express.json());
+
+// MongoDB connection cache for serverless requests
+let dbConnection;
+
+async function connectDB() {
+  if (mongoose.connection.readyState === 1) return;
+
+  if (!dbConnection) {
+    dbConnection = mongoose.connect(process.env.MONGO_URI);
+  }
+
+  try {
+    await dbConnection;
+  } catch (error) {
+    dbConnection = null;
+    throw error;
+  }
+}
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error("MongoDB connection failed:", error.message);
+    res.status(500).json({ message: "Database connection failed" });
+  }
+});
+
 app.use("/api/students", require("./routes/students"));
 
-const PORT = process.env.PORT || 5000;
-mongoose
-  .connect(process.env.MONGO_URI || "mongodb://127.0.0.1:27017/student_management")
-  .then(() => {
-    console.log("MongoDB connected");
-    app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
-  })
-  .catch((err) => { console.error("MongoDB connection failed:", err.message); process.exit(1); });
+app.get("/", (req, res) => {
+  res.json({ message: "Student Management API is running" });
+});
+
+// Export app for Vercel
+module.exports = app;
