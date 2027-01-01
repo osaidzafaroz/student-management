@@ -1,4 +1,5 @@
 const BASE = "/api/students";
+const API_URL = import.meta.env.VITE_API_URL;
 
 async function request(url, options) {
   const res = await fetch(url, { headers: { "Content-Type": "application/json" }, ...options });
@@ -12,3 +13,4 @@ export const getStats = () => request(`${BASE}/stats`);
 export const addStudent = (s) => request(BASE, { method: "POST", body: JSON.stringify(s) });
 export const updateStudent = (id, s) => request(`${BASE}/${id}`, { method: "PUT", body: JSON.stringify(s) });
 export const deleteStudent = (id) => request(`${BASE}/${id}`, { method: "DELETE" });
+export default API_URL;
